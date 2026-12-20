@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>ALTAY RS-1 Teslimat</title>
+<style>
+  :root { --bg:#121212; --kart:#1e1e1e; --kutu:#2a2a2a; --yazi:#eee; --soluk:#9a9a9a; --yesil:#00e676; --kirmizi:#f44336; --sari:#ffb300; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: var(--bg); color: var(--yazi); margin: 0; padding: 18px;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .kart { background: var(--kart); border-radius: 16px; padding: 26px 22px; max-width: 420px; width: 100%;
+          box-shadow: 0 6px 18px rgba(0,0,0,.4); text-align: center; }
+  .logo { font-size: 54px; line-height: 1; }
+  h1 { color: var(--yesil); font-size: 22px; margin: 10px 0 2px; }
+  .alt { color: var(--soluk); font-size: 14px; margin-bottom: 22px; }
+  .yer { background: var(--kutu); border-radius: 10px; padding: 14px; margin-bottom: 18px; }
+  .yer small { display: block; color: var(--soluk); font-size: 13px; margin-bottom: 4px; }
+  .yer b { font-size: 22px; }
+  button { width: 100%; border: 0; border-radius: 12px; padding: 20px 12px; font-size: 19px; font-weight: bold;
+           background: #2e7d32; color: #fff; cursor: pointer; }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .45; cursor: default; }
+  .durum { margin-top: 18px; font-size: 16px; line-height: 1.5; min-height: 24px; }
+  .durum.ok { color: var(--yesil); } .durum.hata { color: #ff6e66; } .durum.bilgi { color: var(--sari); }
+  .sure { color: var(--soluk); font-size: 13px; margin-top: 10px; }
+  .adim { text-align: left; color: var(--soluk); font-size: 14px; line-height: 1.7; margin-top: 18px; display: none; }
+  .adim b { color: var(--yazi); }
+</style>
+</head>
+<body>
+<div class="kart">
+  <div class="logo">🤖</div>
+  <h1>ALTAY RS-1</h1>
+  <div class="alt">Teslimat robotu kapında</div>
+  <div class="yer"><small>Teslimat yeri</small><b id="yer">...</b></div>
+  <button id="ac" onclick="ac()" disabled>📦 Paketimi teslim alıyorum, kilidi aç</button>
+  <div class="durum" id="durum">Bağlantı denetleniyor...</div>
+  <div class="sure" id="sure"></div>
+  <div class="adim" id="adim">
+    <b>1.</b> Kargo bölmesinin kapağını kaldır.<br>
+    <b>2.</b> Paketini al.<br>
+    <b>3.</b> Kapağı kapat; robot teslimatın bittiğini anlayacak.
+  </div>
+</div>
+<script>
+const jeton = location.pathname.split('/').pop();
+const $ = id => document.getElementById(id);
+let bitti = false;
+function yaz(m, sinif) { const d = $('durum'); d.textContent = m; d.className = 'durum ' + (sinif || ''); }
+async function tazele() {
+  let c;
+  try { c = await (await fetch('/api/teslim/' + jeton)).json(); } catch (e) { yaz('Robota ulaşılamıyor (aynı ağa bağlı mısın?)', 'hata'); return; }
+  $('yer').textContent = c.yer || '-';
+  if (c.durum === 'tamamlandi') {
+    bitti = true; $('ac').disabled = true; $('adim').style.display = 'none'; $('sure').textContent = '';
+    yaz('✅ Teslimat tamamlandı. Afiyet olsun!', 'ok'); return;
+  }
+  if (c.durum === 'acildi') {
+    $('ac').disabled = true; $('adim').style.display = 'block'; $('sure').textContent = '';
+    yaz('🔓 Kilit açıldı. Paketini alıp kapağı kapat.', 'ok'); return;
+  }
+  if (!c.gecerli) { $('ac').disabled = true; $('sure').textContent = ''; yaz(c.mesaj, 'hata'); return; }
+  $('ac').disabled = false;
+  yaz('Paketin kargo bölmesinde, kilitli bekliyor.', 'bilgi');
+  $('sure').textContent = `Bağlantı ${Math.floor(c.kalan_sn / 60)} dk ${c.kalan_sn % 60} sn daha geçerli, tek kullanımlık.`;
+}
+async function ac() {
+  $('ac').disabled = true; yaz('Kilit açılıyor...', 'bilgi');
+  let c;
+  try {
+    c = await (await fetch('/api/teslim/' + jeton + '/ac', { method: 'POST' })).json();
+  } catch (e) { yaz('Robota ulaşılamadı, yeniden dene', 'hata'); $('ac').disabled = false; return; }
+  if (c.status === 'ok') { yaz('🔓 Kilit açıldı. Paketini alıp kapağı kapat.', 'ok'); $('adim').style.display = 'block'; }
+  else { yaz(c.mesaj || 'Kilit açılamadı', 'hata'); if (c.status === 'hata') $('ac').disabled = false; }
+}
+tazele();
+setInterval(() => { if (!bitti) tazele(); }, 2000);
+</script>
+</body>
+</html>

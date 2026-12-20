@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+numpy
+opencv-python
+pillow
+pygame
+sounddevice
+pyserial
+torch
+transformers

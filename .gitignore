@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+panel_log.txt
+yon_ayari.json
+*.log
+.altay_telegram.json
