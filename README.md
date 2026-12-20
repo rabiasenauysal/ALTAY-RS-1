@@ -301,7 +301,7 @@ sudo apt install ros-humble-rtabmap-ros ros-humble-navigation2 ros-humble-nav2-b
 ### 4. Bu depo ve Python paketleri
 
 ```bash
-git clone https://github.com/<kullanici-adi>/ALTAY-RS-1.git
+git clone https://github.com/rabiasenauysal/ALTAY-RS-1.git
 cd ALTAY-RS-1/yazilim/robot
 pip3 install -r gereksinimler.txt
 ```
